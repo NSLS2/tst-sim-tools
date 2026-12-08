@@ -37,6 +37,26 @@ dependencies = [
   "xrt==2.0.0b1",
 ]
 
+[project.optional-dependencies]
+# Runtime dependencies of the startup modules in src/tst_sim_tools/startup, interactive and Queue Server
+startup = [
+  "bluesky[zmq]>=1.16.0,<2",
+  # RE Manager's controller-fronted mode and @plan_contract (startup/controller.py), until they are published
+  "bluesky-queueserver @ git+https://github.com/thopkins32/bluesky-queueserver.git@e7ff1c825afc632d609b8f6dd9e7965cf4240710",
+  "databroker[all]==2.0.0",
+  "epicscorelibs>=7.0.7.99.1.1,<8",
+  "hdf5plugin",
+  "ipython>=9.18.1,<10",
+  "matplotlib>=3.9.3,<4",
+  "networkx>=3.4.2",
+  "numpy",
+  "ophyd>=1.11.0",
+  "pyepics",
+  "semver>=3.0.4,<4",
+  # TILED=0 runs tiled.client.simple(), which needs the server stack and format readers
+  "tiled[all]>=0.2.21,<0.3",
+]
+
 [dependency-groups]
 dev = [
   "h5py",
@@ -175,6 +195,7 @@ known-first-party = ["tst_sim_tools"]
 # Startup modules build the interactive and Queue Server namespaces
 "src/tst_sim_tools/startup/collection.py" = ["F401", "F403", "E402"]
 "src/tst_sim_tools/startup/devices.py" = ["F401"]
+"src/tst_sim_tools/startup/controller.py" = ["F403"]
 
 [tool.ruff.lint.flake8-import-conventions.extend-aliases]
 # We often shorten "Annotated" to "A" for brevity

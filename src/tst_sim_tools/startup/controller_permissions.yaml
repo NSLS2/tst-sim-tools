@@ -1,0 +1,10 @@
+# User groups of RE Manager in front of bluesky-controller (startup/controller.py). bluesky-controller submits every
+# queue item as group primary, which may run exactly the plans offered under a plan contract, with the devices
+# their contracts name. Plain strings are exact names; root must exist and filters every other group.
+user_groups:
+  root:
+    allowed_plans: [null]
+    allowed_devices: [null]
+  primary:
+    allowed_plans: [tst_count, bmm_change_energy, bmm_scan_energy]
+    allowed_devices: [diag1, diag2, nano_bpm, xas_det, xrd_det, si111, si311]

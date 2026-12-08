@@ -49,26 +49,11 @@ ophyd-async = ">=0.21.0"
 redis-json-dict = ">=0.2.2,<0.3"
 tiled = { version = ">=0.2.21,<0.3", extras = ["client"] }
 
-# Runtime dependencies of the startup modules in src/tst_sim_tools/startup
-# PyPI packages only pull optional stacks through extras; conda-forge's tiled/databroker bundled them all
+# Runtime dependencies of the startup modules: the package's `startup` extra (pyproject.toml)
 [feature.profile.pypi-dependencies]
-# Publisher in startup/collection.py needs pyzmq
-bluesky = { version = ">=1.16.0,<2", extras = ["zmq"] }
-bluesky-queueserver = "*"
-databroker = { version = "==2.0.0", extras = ["all"] }
-# TILED=0 runs tiled.client.simple(), which needs the server stack and format readers
-tiled = { version = ">=0.2.21,<0.3", extras = ["all"] }
-epicscorelibs = ">=7.0.7.99.1.1,<8"
-# Replaces conda-forge's blosc-hdf5-plugin/hdf5-external-filter-plugins; register filters with `import hdf5plugin`
-hdf5plugin = "*"
-matplotlib = ">=3.9.3,<4"
-networkx = ">=3.4.2"
-numpy = "*"
-ophyd = ">=1.11.0"
-pyepics = "*"
-semver = ">=3.0.4,<4"
+tst-sim-tools = { path = ".", editable = true, extras = ["startup"] }
 
-# TILED selects the Tiled server: 0 local (/tmp/tst_testing), 1 tiled-staging, 2 tiled
+# TILED selects the Tiled server: 0 local (a temporary directory), 1 tiled-staging, 2 tiled
 [feature.profile.tasks]
 start-local = "TILED=0 ipython -i -m tst_sim_tools.startup.collection"
 start-staging = "TILED=1 ipython -i -m tst_sim_tools.startup.collection"
@@ -80,7 +65,6 @@ pyside6 = ">=6.11.1,<7"
 
 [feature.qs.pypi-dependencies]
 bluesky-httpserver = "*"
-bluesky-queueserver = "*"
 bluesky-queueserver-api = "*"
 bluesky-widgets = ">=0.0.18,<0.0.19"
 pyqt5 = ">=5.15.11,<6"

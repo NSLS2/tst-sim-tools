@@ -11,6 +11,7 @@
 
 - Use Pixi as the source of truth: the workspace is `pixi.toml` (not `[tool.pixi]` in `pyproject.toml`); the lockfile is checked in and marked generated/binary in `.gitattributes`. Solves skip packages published in the last 7 days except the `[workspace.exclude-newer.exemptions]` (conda) and `[workspace.pypi-exclude-newer.exemptions]` (PyPI).
 - Python packages come from PyPI via `[pypi-dependencies]` (installed by uv). Conda-forge supplies only `python`, `ca-certificates`, and `pyside6` (PyPI PySide6 6.10+ wheels need glibc 2.34). Add new Python deps as PyPI deps, not conda deps.
+- The startup modules' runtime dependencies are the package's `startup` extra in `pyproject.toml`, which the `profile` feature installs (`tst-sim-tools` with `extras = ["startup"]`). It pins bluesky-queueserver to the `thopkins32/bluesky-queueserver` fork for controller-fronted mode and `@plan_contract`.
 - The platform is declared as `linux-64-glibc228` (linux-64 with glibc 2.28, RHEL 8) so uv can select `manylinux_2_28` wheels.
 - `bluesky-adaptive` is a direct reference to its GitHub `main` for unreleased features; the lockfile pins the resolved commit. Hatch allows direct references (`allow-direct-references`), but PyPI rejects them, so `publish-pypi.yml` cannot publish until the dependency points at a release.
 - Environments: `default` (package only), `dev` (profile + terminal + dev tools), `terminal` (interactive startup, Python 3.12), `qs` (Queue Server, Python 3.12), `py311`/`py312`/`py313` (CI matrix), and `ioc` (XRT IOC, no package install).
@@ -25,8 +26,9 @@
 ## Runtime Gotchas
 
 - `startup/storage.py` reads `TILED` with `int(os.getenv("TILED", "0"))`; direct imports default to local Tiled storage. Use the Pixi startup tasks or set `TILED=0`, `1`, or `2` explicitly.
-- `TILED=0` uses local Tiled storage at `/tmp/tst_testing`; `TILED=1` connects to `https://tiled-staging.nsls2.bnl.gov` at `tst/raw`; `TILED=2` connects to `https://tiled.nsls2.bnl.gov` at `tst/migration`.
-- Detectors write their files where the chosen Tiled server reads them: `storage.data_directory` is `/tmp/tst_testing` for `TILED=0` and `/nsls2/data/tst/legacy` otherwise.
+- `TILED=0` runs a local Tiled server (`tiled.client.simple`) whose catalog and detector files are in `storage.data_directory`, a new `tst_testing-*` temporary directory per process, removed when the process exits (a `multiprocessing.util.Finalize`, which also runs when RE Manager's forked worker exits); `TILED=1` connects to `https://tiled-staging.nsls2.bnl.gov` at `tst/raw`; `TILED=2` connects to `https://tiled.nsls2.bnl.gov` at `tst/migration`.
+- Detectors write their files where the chosen Tiled server reads them: `storage.data_directory` is the temporary directory for `TILED=0` and `/nsls2/data/tst/legacy` otherwise.
+- `startup/controller.py` is the namespace RE Manager loads behind bluesky-controller (`--controller-fronted=ON --startup-module tst_sim_tools.startup.controller`, with `startup/controller_permissions.yaml`). It offers `tst_count`, `bmm_change_energy` and `bmm_scan_energy` under plan contracts; the permissions name these functions and every device a contract's device map names.
 - Keep the `_ophyd_aioca._use_pyepics_context_if_imported = lambda: None` workaround in `startup.py` unless replacing it with a verified fix; the comment says it prevents aioca/ophyd-async timeouts against caproto IOCs after RunEngine imports pyepics.
 - Detector HDF resources are hard-coded to dataset `/entry/data/data`, `join_method="stack"`, and output paths from `YMDPathProvider(UUIDFilenameProvider(), data_directory)`, i.e. `<data_directory>/<data key>/YYYY/MM/DD/<uuid>.h5`.
 - `acquire_with_energy_scan` acquires through `bluesky_adaptive.plans.default_acquire`: every suggestion needs an `_id`, multi-point batches may be reordered, and the IDs in acquisition order are recorded as `start["bluesky-adaptive"]["acquisition_order"]`. Each suggestion owns `len(energies)` consecutive `"primary"` rows, which `TiledEnergyScanImages` groups after the run's stop document reaches Tiled.
@@ -37,5 +39,5 @@
 - Ruff uses line length 125, NumPy docstring convention, preview linting, and strict selections including docstrings, pep8-naming, pyupgrade, private imports, root logger calls, and `assert`.
 - `tests/**/*` are configured to ignore `SLF001`, `S101`, and docstring rules.
 - Pyright (standard mode) suppresses diagnostics under `iocs/`; the standalone caproto IOC has known type errors.
-- `src/tst_sim_tools/startup/collection.py` and `startup/devices.py` intentionally ignore `F401` because they build interactive startup namespaces; do not remove imports only because they look unused there.
+- `src/tst_sim_tools/startup/collection.py` and `startup/devices.py` intentionally ignore `F401` because they build interactive startup namespaces; do not remove imports only because they look unused there. `startup/controller.py` ignores `F403` for its star import of the collection namespace.
 - Python support is `>=3.11,<3.14`, but the `terminal` and `qs` environments pin Python 3.12 through the `py312` feature.
