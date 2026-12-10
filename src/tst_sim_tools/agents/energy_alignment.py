@@ -1,6 +1,5 @@
 """Bluesky Adaptive agents for energy dependent alignment."""
 
-import threading
 import time
 from collections.abc import Hashable, Sequence
 from functools import partial
@@ -8,12 +7,11 @@ from typing import Any, cast
 
 import numpy as np
 from ax.api.protocols import IMetric
-from bluesky.callbacks.zmq import RemoteDispatcher
 from bluesky.protocols import Readable
 from bluesky_adaptive.ax import Agent, Objective, OutcomeConstraint, RangeDOF
 from bluesky_adaptive.ax.queueserver_agent import QueueserverAgent
 from bluesky_adaptive.evaluation import per_run, per_suggestion
-from bluesky_adaptive.evaluation.queueserver import QueueItemRuns
+from bluesky_adaptive.evaluation.tiled import TiledQueueItemRuns
 from bluesky_adaptive.plans import ACQUISITION_ORDER_KEY
 from bluesky_adaptive.protocols import AcquisitionPlan, EvaluationFunction
 from bluesky_queueserver_api.http import REManagerAPI
@@ -39,8 +37,6 @@ DEFAULT_IMAGE_BLUR = 1.0
 DEFAULT_CHECKPOINT_PATH = "/tmp/bluesky-adaptive/energy-alignment.json"
 CATALOG_POLL_INTERVAL = 0.1
 CATALOG_POLL_TIMEOUT = 10.0
-# Output of the 0MQ proxy that relays the Queue Server worker's documents (pixi run -e qs zmq-proxy-local)
-QUEUE_SERVER_DOCUMENT_ADDRESS = "127.0.0.1:45105"
 BMM_ENERGY_ALIGNMENT_MAX_CENTROID_ERROR_WEIGHT = 0.25
 BMM_ENERGY_ALIGNMENT_CENTROID_SPAN_WEIGHT = 0.1
 BMM_ENERGY_ALIGNMENT_FWHM_WEIGHT = 0.005
@@ -124,10 +120,10 @@ class TiledEnergyScanImages:
     """Wait for an energy-scan run in Tiled and return its detector images by suggestion ID.
 
     Pass an instance to :func:`bluesky_adaptive.evaluation.per_suggestion`. Like
-    :class:`bluesky_adaptive.evaluation.tiled.TiledRunPoller`, it waits for the run's stop document and pairs the
-    ``"primary"`` rows with ``start["bluesky-adaptive"]["acquisition_order"]``. Unlike it, each suggestion owns
-    ``n_energies`` consecutive rows, one per energy, as :func:`~tst_sim_tools.plans.bmm.acquire_with_energy_scan`
-    acquires them.
+    :class:`bluesky_adaptive.evaluation.tiled.TiledRunPoller`, it waits for the run's stop document, rejects runs that
+    did not succeed, and pairs the ``"primary"`` rows with ``start["bluesky-adaptive"]["acquisition_order"]``. Unlike
+    it, each suggestion owns ``n_energies`` consecutive rows, one per energy, as
+    :func:`~tst_sim_tools.plans.bmm.acquire_with_energy_scan` acquires them.
 
     Parameters
     ----------
@@ -161,6 +157,11 @@ class TiledEnergyScanImages:
     def __call__(self, uid: str) -> dict[Hashable, np.ndarray]:
         """Return each suggestion's ``(n_energies, height, width)`` image stack, keyed by suggestion ID."""
         run = self._wait_for_stop(uid)
+        stop = run.metadata["stop"]
+        if stop["exit_status"] != "success":
+            raise RuntimeError(
+                f"Run {uid!r} ended with status {stop['exit_status']!r}: {stop.get('reason') or '(no reason given)'}"
+            )
         acquisition_order = run.metadata["start"]["bluesky-adaptive"][ACQUISITION_ORDER_KEY]
         images = image_series(run["primary"][self._image_key].read())
         expected_images = len(acquisition_order) * self._n_energies
@@ -335,12 +336,11 @@ def build_qs_agent(
     threshold: float = DEFAULT_IMAGE_THRESHOLD,
     blur: float = DEFAULT_IMAGE_BLUR,
     checkpoint_path: str = DEFAULT_CHECKPOINT_PATH,
-    document_address: str = QUEUE_SERVER_DOCUMENT_ADDRESS,
 ) -> QueueserverAgent:
     """Build a Queue Server agent that optimizes detector-screen statistics across an energy range.
 
-    The agent evaluates each queue item once the run it opens has stopped, matching items to runs from the Queue
-    Server worker's documents. This starts a daemon thread that receives them from ``document_address``.
+    The agent evaluates each queue item once the run it opens has stopped in ``tiled_client``, finding the run by the
+    ``start["queue_server"]["queue_item_uid"]`` that the Queue Server worker records.
 
     Parameters
     ----------
@@ -366,8 +366,6 @@ def build_qs_agent(
         Gaussian denoising blur sigma in pixels.
     checkpoint_path
         Ax optimizer checkpoint path.
-    document_address
-        Address of the 0MQ proxy output that relays the Queue Server worker's documents.
 
     Returns
     -------
@@ -395,7 +393,6 @@ def build_qs_agent(
             parameter_type="float",
         ),
     ]
-    runs = QueueItemRuns(re_manager)
 
     agent = QueueserverAgent(
         re_manager,
@@ -404,7 +401,7 @@ def build_qs_agent(
         objectives=[Objective(name=ALIGNMENT_SCORE, minimize=True)],
         evaluation_function=per_run(
             energy_alignment_evaluation(tiled_client, image_key, target_centroid, energies, threshold=threshold, blur=blur),
-            runs.resolve,
+            TiledQueueItemRuns(re_manager, tiled_client).resolve,
         ),
         acquisition_plan="acquire_with_energy_scan",
         acquisition_plan_kwargs={
@@ -424,8 +421,4 @@ def build_qs_agent(
         initialize_with_center=False,
     )
 
-    # QueueItemRuns must see the start document of every plan the agent submits, so it listens from now on.
-    dispatcher = RemoteDispatcher(document_address)
-    dispatcher.subscribe(runs)
-    threading.Thread(target=dispatcher.start, name="queue-item-runs", daemon=True).start()
     return agent
