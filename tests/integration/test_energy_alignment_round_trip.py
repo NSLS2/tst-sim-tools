@@ -26,6 +26,7 @@ from tst_sim_tools.agents.energy_alignment import (
     VERTICAL_POSITION_ERROR,
     build_re_agent,
 )
+from tst_sim_tools.agents.tiled_records import OPTIMIZATION_KEY, RUNS_KEY, SUGGESTION_ID_FIELD
 from tst_sim_tools.analysis.image import image_series
 from tst_sim_tools.devices.detectors import XRTScreenAcquireStatus, XRTScreenDetector
 from tst_sim_tools.devices.materials import XRTCrystalSi
@@ -48,7 +49,9 @@ def test_energy_alignment_agent_round_trip_through_hdf_and_tiled(run_engine, doc
 
     with Context.from_app(build_app(tiled_catalog)) as context:
         client = from_context(context)
-        writer = TiledWriter(client, batch_size=1)
+        raw = client.create_container("raw")
+        processed = client.create_container("processed")
+        writer = TiledWriter(raw, batch_size=1)
         writer_subscription = run_engine.subscribe(writer)
         collected, collect = documents
         document_subscription = run_engine.subscribe(collect)
@@ -116,7 +119,8 @@ def test_energy_alignment_agent_round_trip_through_hdf_and_tiled(run_engine, doc
             dcm_c2,
             crystal,
             m2,
-            client,
+            raw,
+            processed,
             "screen_image",
             target_centroid=(2.0, 2.0),
             energies=(7000.0, 7100.0),
@@ -160,7 +164,7 @@ def test_energy_alignment_agent_round_trip_through_hdf_and_tiled(run_engine, doc
             stored_dataset = cast(h5py.Dataset, file["/entry/data/data"])
             np.testing.assert_array_equal(stored_dataset[:], expected_images)
 
-        stored_run = client[uid]
+        stored_run = raw[uid]
         # The in-process server has no remote validation endpoint, so validate client-side
         assert validate(stored_run, raise_on_error=True)
         stored_images = stored_run["primary"]["screen_image"].read()
@@ -183,3 +187,15 @@ def test_energy_alignment_agent_round_trip_through_hdf_and_tiled(run_engine, doc
         trial = agent.ax_client.summarize().iloc[0]
         assert trial["trial_status"] == "COMPLETED"
         assert trial[ALIGNMENT_SCORE] == pytest.approx(outcome[ALIGNMENT_SCORE])
+
+        # The acquisition run links to the optimization, whose record holds the alignment settings and the trial
+        assert stored_run.metadata["start"]["bluesky-adaptive"]["optimization_uid"] == agent.optimization_uid
+        record = processed[agent.optimization_uid]
+        assert record.metadata["energy_alignment"]["energies"] == [7000.0, 7100.0]
+        point = record[OPTIMIZATION_KEY].read().iloc[0]
+        assert point[SUGGESTION_ID_FIELD] == str(outcome["_id"])
+        assert point[SUGGESTION_ID_FIELD] in map(str, stored_run.metadata["start"]["bluesky-adaptive"]["acquisition_order"])
+        assert point[ALIGNMENT_SCORE] == pytest.approx(outcome[ALIGNMENT_SCORE])
+        runs = record[RUNS_KEY].read()
+        assert runs["document"].tolist() == ["start", "stop"]
+        assert (runs["entry_point"].iloc[0], runs["exit_status"].iloc[1]) == ("sample_suggestions", "success")

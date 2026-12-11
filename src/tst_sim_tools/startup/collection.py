@@ -16,7 +16,14 @@ from tst_sim_tools.plans.bmm import (
     change_energy_stub,
     scan_energy,
 )
-from tst_sim_tools.startup.storage import TiledChoice, data_directory, tiled_choice
+from tst_sim_tools.startup.storage import (
+    PROCESSED_KEY,
+    RAW_KEY,
+    TiledChoice,
+    child_container,
+    data_directory,
+    tiled_choice,
+)
 
 # FIXME:
 # RunEngine imports pyepics. Reusing pyepics' CA context makes
@@ -36,17 +43,20 @@ if tiled_choice != TiledChoice.SIMPLE:
 
     if tiled_choice == TiledChoice.PROD:
         print("Will connect to tiled...")
-        client = from_uri("https://tiled.nsls2.bnl.gov")["tst/migration"]
+        raw_client = from_uri("https://tiled.nsls2.bnl.gov")["tst/migration"]
     else:
         print("Will connect to tiled-staging...")
-        client = from_uri("https://tiled-staging.nsls2.bnl.gov")["tst/raw"]
+        raw_client = from_uri("https://tiled-staging.nsls2.bnl.gov")["tst/raw"]
 else:
     from tiled.client import simple
 
     print("Will connect to local tiled...")
-    client = simple(directory=data_directory, readable_storage=data_directory)
+    root_client = simple(directory=data_directory, readable_storage=data_directory)
+    raw_client = child_container(root_client, RAW_KEY)
+    # Optimization records, for the processed argument of the agents in tst_sim_tools.agents.energy_alignment
+    processed_client = child_container(root_client, PROCESSED_KEY)
 
-tw = TiledWriter(client)
+tw = TiledWriter(raw_client)
 RE.subscribe(tw)
 
 from tst_sim_tools.startup.devices import *

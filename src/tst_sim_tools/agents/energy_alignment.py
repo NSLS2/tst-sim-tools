@@ -1,6 +1,13 @@
-"""Bluesky Adaptive agents for energy dependent alignment."""
+"""Bluesky Adaptive agents for energy dependent alignment.
+
+The agents read acquisition runs from a ``raw`` Tiled container and record their optimizations in a ``processed`` one
+with :class:`~tst_sim_tools.agents.tiled_records.OptimizationTiledWriter`. Each optimization run's start document holds
+the alignment settings under ``"energy_alignment"``, and each acquisition run records the optimization it belongs to
+as ``start["bluesky-adaptive"]["optimization_uid"]``, the key of the optimization's ``processed`` container.
+"""
 
 import time
+import uuid
 from collections.abc import Hashable, Sequence
 from functools import partial
 from typing import Any, cast
@@ -22,6 +29,7 @@ from ..devices.materials import XRTCrystalSi
 from ..devices.mirrors import XRTOpticalElement, XRTToroidMirror
 from ..devices.sources import XRTWiggler
 from ..plans.bmm import acquire_with_energy_scan
+from .tiled_records import OptimizationTiledWriter
 
 ALIGNMENT_SCORE = "alignment_score"
 CENTROID_RMS_ERROR = "centroid_rms_error"
@@ -231,6 +239,32 @@ def energy_alignment_evaluation(
     )
 
 
+def _acquisition_metadata(optimization_uid: str) -> dict[str, Any]:
+    """Return the start metadata that links an acquisition run to its optimization."""
+    return {"bluesky-adaptive": {"optimization_uid": optimization_uid}}
+
+
+def _optimization_metadata(
+    image_key: str,
+    target_centroid: tuple[float, float],
+    energies: Sequence[float],
+    band: float,
+    threshold: float,
+    blur: float,
+) -> dict[str, Any]:
+    """Return the start metadata of the optimization runs, which defines the alignment problem."""
+    return {
+        "energy_alignment": {
+            "image_key": image_key,
+            "target_centroid": [float(coordinate) for coordinate in target_centroid],
+            "energies": list(energies),
+            "band": band,
+            "threshold": threshold,
+            "blur": blur,
+        }
+    }
+
+
 def build_re_agent(
     dets: Sequence[Readable],
     tpw: XRTWiggler,
@@ -238,7 +272,8 @@ def build_re_agent(
     dcm_c2: XRTOpticalElement,
     crystal: XRTCrystalSi,
     m2: XRTToroidMirror,
-    tiled_client: Container,
+    raw: Container,
+    processed: Container,
     image_key: str,
     target_centroid: tuple[float, float],
     energies: Sequence[float],
@@ -248,6 +283,9 @@ def build_re_agent(
     checkpoint_path: str = DEFAULT_CHECKPOINT_PATH,
 ) -> Agent[str]:
     """Build an agent that optimizes detector-screen statistics across an energy range.
+
+    The agent's acquisition runs go to the RunEngine's ``TiledWriter``; their images are read back from ``raw``. Its
+    optimization is recorded in ``processed``, keyed by the agent's ``optimization_uid``.
 
     Parameters
     ----------
@@ -263,8 +301,10 @@ def build_re_agent(
         Silicon crystal material supplying the lattice spacing.
     m2
         TFM of the BMM beamline.
-    tiled_client
+    raw
         Tiled container that the RunEngine's ``TiledWriter`` writes to.
+    processed
+        Tiled container that receives the optimization record.
     image_key
         Tiled primary-stream image data key.
     target_centroid
@@ -286,6 +326,7 @@ def build_re_agent(
         Configured Bluesky Adaptive agent for BMM simulator alignment.
     """
     energies = tuple(float(energy) for energy in energies)
+    optimization_uid = str(uuid.uuid4())
     dofs = [
         RangeDOF(actuator=dcm_c2.roll, bounds=BMM_ENERGY_ALIGNMENT_DCM_C2_ROLL_BOUNDS, parameter_type="float"),
         RangeDOF(actuator=m2.yaw, bounds=BMM_ENERGY_ALIGNMENT_TFM_YAW_BOUNDS, parameter_type="float"),
@@ -295,6 +336,7 @@ def build_re_agent(
         AcquisitionPlan[str],
         partial(
             acquire_with_energy_scan,
+            md=_acquisition_metadata(optimization_uid),
             tpw=tpw,
             dcm_c1=dcm_c1,
             dcm_c2=dcm_c2,
@@ -309,17 +351,20 @@ def build_re_agent(
         dofs=dofs,
         objectives=[Objective(name=ALIGNMENT_SCORE, minimize=True)],
         evaluation_function=energy_alignment_evaluation(
-            tiled_client, image_key, target_centroid, energies, threshold=threshold, blur=blur
+            raw, image_key, target_centroid, energies, threshold=threshold, blur=blur
         ),
         acquisition_plan=acquisition_plan,
         outcome_constraints=BMM_ENERGY_ALIGNMENT_OUTCOME_CONSTRAINTS,
         checkpoint_path=checkpoint_path,
+        optimization_uid=optimization_uid,
+        metadata=_optimization_metadata(image_key, target_centroid, energies, band, threshold, blur),
     )
     agent.ax_client.configure_generation_strategy(
         method="fast",
         initialization_budget=BMM_ENERGY_ALIGNMENT_INITIALIZATION_BUDGET,
         initialize_with_center=False,
     )
+    agent.subscribe(OptimizationTiledWriter(processed))
 
     return agent
 
@@ -328,7 +373,8 @@ def build_qs_agent(
     re_manager: REManagerAPI,
     dets: Sequence[str],
     crystal_name: str,
-    tiled_client: Container,
+    raw: Container,
+    processed: Container,
     image_key: str,
     target_centroid: tuple[float, float],
     energies: Sequence[float],
@@ -339,8 +385,9 @@ def build_qs_agent(
 ) -> QueueserverAgent:
     """Build a Queue Server agent that optimizes detector-screen statistics across an energy range.
 
-    The agent evaluates each queue item once the run it opens has stopped in ``tiled_client``, finding the run by the
-    ``start["queue_server"]["queue_item_uid"]`` that the Queue Server worker records.
+    The agent evaluates each queue item once the run it opens has stopped in ``raw``, finding the run by the
+    ``start["queue_server"]["queue_item_uid"]`` that the Queue Server worker records. Its optimization is recorded in
+    ``processed``, keyed by the agent's ``optimization_uid``.
 
     Parameters
     ----------
@@ -350,8 +397,10 @@ def build_qs_agent(
         Names of the detectors acquired at each energy for each optimization point.
     crystal_name
         Device name for silicon crystal material supplying the lattice spacing.
-    tiled_client
+    raw
         Tiled container that the Queue Server's ``TiledWriter`` writes to.
+    processed
+        Tiled container that receives the optimization record.
     image_key
         Tiled primary-stream image data key.
     target_centroid
@@ -373,6 +422,7 @@ def build_qs_agent(
         Configured Bluesky Adaptive agent for BMM simulator alignment.
     """
     energies = tuple(float(energy) for energy in energies)
+    optimization_uid = str(uuid.uuid4())
     dofs = [
         RangeDOF(
             actuator="dcm_c2.roll",
@@ -400,8 +450,8 @@ def build_qs_agent(
         dofs=dofs,
         objectives=[Objective(name=ALIGNMENT_SCORE, minimize=True)],
         evaluation_function=per_run(
-            energy_alignment_evaluation(tiled_client, image_key, target_centroid, energies, threshold=threshold, blur=blur),
-            TiledQueueItemRuns(re_manager, tiled_client).resolve,
+            energy_alignment_evaluation(raw, image_key, target_centroid, energies, threshold=threshold, blur=blur),
+            TiledQueueItemRuns(re_manager, raw).resolve,
         ),
         acquisition_plan="acquire_with_energy_scan",
         acquisition_plan_kwargs={
@@ -411,14 +461,18 @@ def build_qs_agent(
             "crystal": crystal_name,
             "energies": energies,
             "band": band,
+            "md": _acquisition_metadata(optimization_uid),
         },
         outcome_constraints=BMM_ENERGY_ALIGNMENT_OUTCOME_CONSTRAINTS,
         checkpoint_path=checkpoint_path,
+        optimization_uid=optimization_uid,
+        metadata=_optimization_metadata(image_key, target_centroid, energies, band, threshold, blur),
     )
     agent.ax_client.configure_generation_strategy(
         method="fast",
         initialization_budget=BMM_ENERGY_ALIGNMENT_INITIALIZATION_BUDGET,
         initialize_with_center=False,
     )
+    agent.subscribe(OptimizationTiledWriter(processed))
 
     return agent
