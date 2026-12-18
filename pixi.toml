@@ -26,9 +26,13 @@ certifi = "*"
 pip = "*"
 # Packages managed by us or direct collaborators
 bluesky = "*"
+bluesky-httpserver = "*"
+bluesky-queueserver = "*"
+bluesky-queueserver-api = "*"
 bluesky-tiled-plugins = "*"
 event-model = "*"
 nslsii = "*"
+ntnda-qt-viewer = "*"
 ophyd = "*"
 ophyd-async = "*"
 redis-json-dict = "*"
@@ -36,7 +40,7 @@ tiled = "*"
 
 [dependencies]
 ca-certificates = ">=2026.10.23,<2027"
-python = ">=3.11,<3.14"
+python = ">=3.12,<3.14"
 
 [pypi-dependencies]
 tst-sim-tools = { path = ".", editable = true }
@@ -45,78 +49,93 @@ bluesky-tiled-plugins = ">=2.0.14,<3"
 certifi = ">=2026.10.23,<2027"
 ipython = ">=9.18.1,<10"
 nslsii = ">=0.13.0,<0.14"
-ophyd-async = ">=0.21.0"
+ophyd-async = ">=0.21.4,<0.22"
 redis-json-dict = ">=0.2.2,<0.3"
-tiled = { version = ">=0.2.21,<0.3", extras = ["client"] }
+tiled = ">=0.2.22,<0.3"
 
-# Runtime dependencies of the startup modules in src/tst_sim_tools/startup
+# Runtime dependencies of the profiles in src/tst_sim_tools/profiles
 # PyPI packages only pull optional stacks through extras; conda-forge's tiled/databroker bundled them all
 [feature.profile.pypi-dependencies]
-bluesky-queueserver = "*"
+bluesky-queueserver = ">=0.0.27,<0.1.0"
 databroker = { version = "==2.0.0", extras = ["all"] }
 # TILED=0 runs tiled.client.simple(), which needs the server stack and format readers
-tiled = { version = ">=0.2.21,<0.3", extras = ["all"] }
+tiled = { version = ">=0.2.22,<0.3", extras = ["all"] }
 epicscorelibs = ">=7.0.7.99.1.1,<8"
 # Replaces conda-forge's blosc-hdf5-plugin/hdf5-external-filter-plugins; register filters with `import hdf5plugin`
 hdf5plugin = "*"
-matplotlib = ">=3.9.3,<4"
+matplotlib = ">=3.11.2,<4"
 networkx = ">=3.4.2"
-numpy = "*"
+numpy = ">2"
 ophyd = ">=1.11.0"
 pyepics = "*"
 semver = ">=3.0.4,<4"
-
-# TILED selects the Tiled server: 0 local (/tmp/tst_testing), 1 tiled-staging, 2 tiled
-[feature.profile.tasks]
-start-local = "TILED=0 ipython -i -m tst_sim_tools.startup.collection"
-start-staging = "TILED=1 ipython -i -m tst_sim_tools.startup.collection"
-start = "TILED=2 ipython -i -m tst_sim_tools.startup.collection"
 
 # PyPI PySide6 >=6.10 wheels need glibc 2.34; conda-forge's build runs on RHEL 8 (glibc 2.28)
 [feature.qs.dependencies]
 pyside6 = ">=6.11.1,<7"
 
 [feature.qs.pypi-dependencies]
-bluesky-httpserver = "*"
-bluesky-queueserver = "*"
-bluesky-queueserver-api = "*"
+bluesky-httpserver = ">=0.0.14,<0.1.0"
+bluesky-queueserver-api = ">=0.0.13,<0.1.0"
 bluesky-widgets = ">=0.0.18,<0.0.19"
 pyqt5 = ">=5.15.11,<6"
 qtpy = ">=2.4.3,<3"
 
 [feature.qs.tasks]
-qs-server-local = """
+qs-server-local = { default-environment = "qs", description = "Start the Queue Server RE Manager against local Redis with the collection profile", cmd = """
 start-re-manager \
 --redis-addr localhost:6379 \
 --zmq-control-addr tcp://127.0.0.1:60615 \
 --zmq-info-addr tcp://127.0.0.1:60625 \
 --zmq-publish-console ON \
---startup-script src/tst_sim_tools/startup/collection.py \
+--startup-script src/tst_sim_tools/profiles/collection.py \
 --user-group-permissions /tmp/bsqs \
---existing-plans-devices /tmp/bsqs
+--existing-plans-devices /tmp/bsqs \
 --device-max-depth 0
-"""
-http-server-local = """
+""" }
+http-server-local = { default-environment = "qs", description = "Start the Queue Server HTTP server on localhost:60611", cmd = """
 QSERVER_ZMQ_CONTROL_ADDRESS=tcp://localhost:60615 \
 QSERVER_ZMQ_INFO_ADDRESS=tcp://localhost:60625 \
 QSERVER_HTTP_SERVER_SINGLE_USER_API_KEY=secret \
 uvicorn --host localhost --port 60611 bluesky_httpserver.server:app
-"""
+""" }
 
 # PyPI PySide6 >=6.10 wheels need glibc 2.34; conda-forge's build runs on RHEL 8 (glibc 2.28)
 [feature.terminal.dependencies]
 pyside6 = ">=6.11.3,<7"
 
 [feature.terminal.pypi-dependencies]
-matplotlib = ">=3.11.2,<4"
 nexpy = ">=2.1.0,<3"
-numpy = ">2"
 qtpy = ">=2.4.3,<3"
+# Not on PyPI yet, so uv installs these from GitHub; the lockfile pins the resolved commits.
+# Matches the branch daq-ui-kit requires
+bluesky-manifest = { git = "https://github.com/jwlodek/bluesky-manifest", rev = "pydantic-models" }
+# Its pyside6 extra is skipped because PySide6 comes from conda-forge (see above)
+daq-ui-kit = { git = "https://github.com/NSLS2/daq-ui-kit", branch = "main" }
+
+# TILED selects the Tiled server: 0 local (/tmp/tst_testing, default), 1 tiled-staging, 2 tiled
+[feature.terminal.tasks.start]
+description = "Start an interactive IPython session with the $BS_PROFILE profile loaded"
+default-environment = "terminal"
+# Extra arguments, e.g. `--mock`, are forwarded to the profile
+cmd = "test -n \"$BS_PROFILE\" || (echo 'BS_PROFILE is not set, e.g. BS_PROFILE=collection' && exit 1) && unset SESSION_MANAGER PYTHONPATH PYTHONUSERBASE && MPLBACKEND=qtagg ipython -i src/tst_sim_tools/profiles/$BS_PROFILE.py --"
+
+[feature.terminal.tasks.start.env]
+# Uncomment to set the TLA the profile uses (ENDSTATION_ACRONYM takes precedence)
+# You'll want it set here to have the TLA available in mock mode on non beamline systems
+# such as CI or a personal development machine.
+# BEAMLINE_ACRONYM = "TLA"
+# ENDSTATION_ACRONYM = "TLA"
+
+[feature.terminal.tasks.tst-sim-ui]
+description = "Open the daq-ui-kit GUI in an IPython session on a profile (default collection); pass --help for options"
+default-environment = "terminal"
+cmd = "python -m tst_sim_tools.gui"
 
 # Simulated XRT beamline IOC (iocs/xrt_xml_ioc.py)
 [feature.ioc.dependencies]
 ca-certificates = ">=2026.10.23,<2027"
-python = ">=3.11,<3.14"
+python = ">=3.12,<3.14"
 
 [feature.ioc.pypi-dependencies]
 caproto = "*"
@@ -125,8 +144,10 @@ numpy = "*"
 # Matches pyproject.toml; xrt 2.0.0 drops Screen.expose(withHistogram=...), so the IOC loses its histShape PVs
 xrt = "==2.0.0b1"
 
-[feature.py311.dependencies]
-python = "3.11.*"
+[feature.ioc.tasks.start-ioc]
+description = "Start the simulated XRT BMM beamline IOC on localhost only, with the PV prefix the profile's devices expect"
+default-environment = "ioc"
+cmd = "python iocs/xrt_xml_ioc.py --xml iocs/bmm.xml --prefix 'XF:31ID1-XRT{BMM:01}' --interfaces 127.0.0.1"
 
 [feature.py312.dependencies]
 python = "3.12.*"
@@ -134,15 +155,16 @@ python = "3.12.*"
 [feature.py313.dependencies]
 python = "3.13.*"
 
+# The dev, py312, and py313 environments include the profile feature, whose tiled[all] provides the test server
 [feature.dev.pypi-dependencies]
 copier = ">=9.19.1,<10"
 h5py = "*"
 hatch = ">=1.18.2,<2"
-# 2.16 fails when no contracts are configured, and [tool.importlinter] has none yet
-import-linter = ">=2.15,<2.16"
+import-linter = ">=2.15,<3"
 inflection = ">=0.5.1,<0.6"
 mdformat = ">=1.0.0,<2"
 mdformat-frontmatter = ">=2.1.2,<3"
+mdformat-ruff = ">=0.1.3,<0.2"
 nbstripout = ">=0.9.1,<0.10"
 numpydoc = "*"
 # Used by publish-pypi.yml to smoke-install the built wheel
@@ -159,46 +181,25 @@ pytest-mock = ">=3.17.0,<4"
 pytest-socket = "*"
 pytest-timeout = ">=2.4.0,<3"
 ruff = ">=0.17.3,<0.18"
-tiled = { version = ">=0.2.21,<0.3", extras = ["client", "server"] }
 
 [feature.dev.tasks]
 # Integration tests are excluded from per-push CI; they run daily via test-integration
-tests = "pytest -m 'not integration' --cov=src/tst_sim_tools --cov-report=term"
-test-integration = "pytest -m integration tests/integration"
-lint = "pre-commit run --all-files"
-update-template = "copier update --trust ."
+tests = { cmd = "pytest -m 'not integration' --cov=src/tst_sim_tools --cov-report=term", default-environment = "dev", description = "Run the unit tests with coverage" }
+test-integration = { cmd = "pytest -m integration tests/integration", default-environment = "dev", description = "Run the local round-trip integration tests" }
+lint = { cmd = "pre-commit run --all-files", default-environment = "dev", description = "Run all pre-commit checks on every file" }
+update-template = { cmd = "copier update --trust .", default-environment = "dev", description = "Update the project from the latest copier template" }
 
 [environments]
 # Base environments
 default = { solve-group = "default" }
 dev = { features = ["profile", "terminal", "dev"], solve-group = "default" }
 
-# Profile environments (Python 3.12 matches the beamline deployment)
-terminal = { features = [
-  "profile",
-  "terminal",
-  "py312",
-], solve-group = "profile" }
+# Profile environment (Python 3.12 matches the beamline deployment)
+terminal = { features = ["profile", "terminal", "py312"], solve-group = "profile" }
 
 # Python version specific environments for CI
-py311 = { features = [
-  "profile",
-  "terminal",
-  "dev",
-  "py311",
-], solve-group = "py311" }
-py312 = { features = [
-  "profile",
-  "terminal",
-  "dev",
-  "py312",
-], solve-group = "py312" }
-py313 = { features = [
-  "profile",
-  "terminal",
-  "dev",
-  "py313",
-], solve-group = "py313" }
+py312 = { features = ["profile", "terminal", "dev", "py312"], solve-group = "py312" }
+py313 = { features = ["profile", "terminal", "dev", "py313"], solve-group = "py313" }
 
 # Queueserver environment
 qs = { features = ["profile", "qs", "py312"], solve-group = "qs" }

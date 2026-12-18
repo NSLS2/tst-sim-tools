@@ -10,7 +10,7 @@ authors = [
 description = "Tools for NSLS-II TST beamline's simulated endstation"
 readme = "README.md"
 license = "BSD-3-Clause"
-requires-python = ">=3.11,<3.14"
+requires-python = ">=3.12,<3.14"
 classifiers = [
   "Intended Audience :: Science/Research",
   "Intended Audience :: Developers",
@@ -18,24 +18,50 @@ classifiers = [
   "Programming Language :: Python",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Topic :: Scientific/Engineering",
   "Typing :: Typed",
 ]
 dynamic = ["version"]
+# Extras are inlined because pixi warns on extras of conda-provided packages
+# (https://github.com/prefix-dev/pixi/issues/4819)
 dependencies = [
   "bluesky>=1.15.1",
-  "tiled[client]",
   "bluesky-tiled-plugins",
-  "ophyd-async[ca, pva, sim]",
   "nslsii>=0.13.0",
+  "ophyd-async",
+  # ophyd-async[ca, pva, sim]
+  "aioca>=2.0a4",
+  "h5py",
+  "p4p>=4.2.0",
+  "tiled",
+  # tiled[client]
+  "awkward>=2.4.3",
+  "blosc2",
+  # dask[array, dataframe] constraints are folded into numpy/pandas/pyarrow
+  "dask",
+  "entrypoints",
+  "lz4",
+  "ndindex",
+  "numba>=0.59.0",
+  "numpy>=1.24",
+  "pandas>=2.0",
+  "pyarrow>=16.0",
+  "ragged",
+  "rich",
+  "sparse>=0.15.5",
+  "stamina",
+  "watchfiles",
+  "websockets",
+  "xarray",
+  "zstandard",
   # Unreleased main: the evaluation helpers and the reworked Queue Server runner are not on PyPI yet
   "bluesky-adaptive[cpu,ax,queueserver] @ git+https://github.com/bluesky/bluesky-adaptive@main",
   "scipy>=1.14",
   "xrt==2.0.0b1",
 ]
+
 
 [dependency-groups]
 dev = [
@@ -43,6 +69,7 @@ dev = [
   "import-linter",
   "mdformat",
   "mdformat-frontmatter",
+  "mdformat-ruff",
   "nbstripout",
   "numpydoc",
   "pipdeptree",
@@ -137,7 +164,7 @@ patch = ["subprocess"]
 source = ["src"]
 
 [tool.ruff]
-target-version = "py311"
+target-version = "py312"
 line-length = 125
 lint.select = [
   "B",       # flake8-bugbear
@@ -187,3 +214,16 @@ extend-ignore-names = ["RE"]
 
 [tool.importlinter]
 root_package = "tst_sim_tools"
+
+[[tool.importlinter.contracts]]
+name = "Layered architecture: utils -> devices -> plans -> profiles"
+type = "layers"
+# Higher layers may import from lower layers, but not vice versa.
+# profiles is optional since it is not an importable package (no __init__.py).
+layers = [
+  "(profiles)",
+  "plans",
+  "devices",
+  "utils",
+]
+containers = ["tst_sim_tools"]
