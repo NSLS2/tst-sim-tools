@@ -1,24 +1,75 @@
-"""Devices startup file. Could be used by ophyd-service."""
+"""Script to initialize the namespace for running Bluesky."""
 
-import ophyd_async.epics.core._aioca as _ophyd_aioca  # noqa: PLC2701
-from ophyd_async.core import UUIDFilenameProvider, YMDPathProvider, init_devices
+import matplotlib.pyplot as plt
+import nslsii
+import numpy as np
+from bluesky import RunEngine
+from bluesky.callbacks.best_effort import BestEffortCallback
+from bluesky.plan_stubs import mv, rd
+from bluesky.plans import count, grid_scan, list_scan, rel_scan, scan
+from bluesky_tiled_plugins import TiledWriter
+from IPython import get_ipython
+
+from tst_sim_tools.plans.bmm import (
+    acquire_with_energy_scan,
+    change_energy_stub,
+    scan_energy,
+)
+
+from ophyd_async.core import UUIDFilenameProvider, YMDPathProvider, init_devices, print_connection_status
 
 from tst_sim_tools.devices.detectors import XRTScreenDetector
 from tst_sim_tools.devices.materials import XRTCrystalSi
 from tst_sim_tools.devices.mirrors import XRTOpticalElement, XRTParabolicalMirror, XRTToroidMirror
 from tst_sim_tools.devices.slits import XRTRectangularAperature
 from tst_sim_tools.devices.sources import XRTWiggler
-from tst_sim_tools.startup.storage import data_directory
 
-# FIXME:
-# RunEngine imports pyepics. Reusing pyepics' CA context makes
-# aioca/ophyd-async signal connections time out against caproto IOCs.
-_ophyd_aioca._use_pyepics_context_if_imported = lambda: None  # noqa: SLF001
+import os
+from enum import IntEnum
+from pathlib import Path
 
 
+class TiledChoice(IntEnum):
+    """Choice of tiled server to connect to."""
+
+    SIMPLE = 0
+    STAGING = 1
+    PROD = 2
+
+
+tiled_choice = int(os.getenv("TILED", "0"))
+
+# Detector files must be readable by the Tiled server that records them; the local one keeps them with its catalog.
+data_directory = Path("/tmp/tst_testing") if tiled_choice == TiledChoice.SIMPLE else Path("/nsls2/data/tst/legacy")
+
+RE = RunEngine({})
+# Before devices connect, so their ophyd-async log records are captured too.
+# Files go to $BLUESKY_JSON_LOG_DIR (default /var/log/bluesky); nslsii warns and skips them if it is unwritable.
+nslsii.configure_bluesky_json_logging(ipython=get_ipython(), RE=RE)
+nslsii.configure_bluesky_tracing()
+
+
+# --- Tiled setup ---
+if tiled_choice != TiledChoice.SIMPLE:
+    from tiled.client import from_uri
+
+    if tiled_choice == TiledChoice.PROD:
+        print("Will connect to tiled...")
+        client = from_uri("https://tiled.nsls2.bnl.gov")["tst/migration"]
+    else:
+        print("Will connect to tiled-staging...")
+        client = from_uri("https://tiled-staging.nsls2.bnl.gov")["tst/raw"]
+else:
+    from tiled.client import simple
+
+    print("Will connect to local tiled...")
+    client = simple(directory=data_directory, readable_storage=data_directory)
+
+tw = TiledWriter(client)
+RE.subscribe(tw)
 path_provider = YMDPathProvider(UUIDFilenameProvider(), data_directory)
 # --- BMM XRT Sim ---
-with init_devices():
+with init_devices(on_connect_hook=print_connection_status):
     si111 = XRTCrystalSi(
         "XF:31ID1-XRT{BMM:01}Si111:",
         name="si111",
