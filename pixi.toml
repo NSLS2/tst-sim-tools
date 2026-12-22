@@ -44,7 +44,7 @@ bluesky = ">=1.16.0,<2"
 bluesky-tiled-plugins = ">=2.0.14,<3"
 certifi = ">=2026.10.23,<2027"
 ipython = ">=9.18.1,<10"
-nslsii = ">=0.13.0,<0.14"
+nslsii = { git = "https://github.com/thopkins32/nslsii.git", rev = "5cec6d9ca7bedbc99774c814fe4541c8e6dd8309" }
 ophyd-async = ">=0.21.0"
 redis-json-dict = ">=0.2.2,<0.3"
 tiled = { version = ">=0.2.21,<0.3", extras = ["client"] }

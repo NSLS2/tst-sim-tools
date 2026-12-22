@@ -8,6 +8,17 @@ from enum import IntEnum
 from pathlib import Path
 
 
+def run_engine_metadata():
+    """Use TST/SIM experiment metadata when opted in; otherwise keep it in memory."""
+    if os.environ.get("TST_SIM_USE_REDIS") != "1":
+        return {}
+
+    from nslsii.utils import md_redis_prefix, open_redis_service
+    from redis_json_dict import RedisJSONDict
+
+    return RedisJSONDict(redis_client=open_redis_service("metadata", endstation="sim"), prefix=md_redis_prefix("tst", "sim"))
+
+
 class TiledChoice(IntEnum):
     """Choice of tiled server to connect to."""
 
