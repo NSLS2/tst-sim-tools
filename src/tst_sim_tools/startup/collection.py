@@ -16,14 +16,14 @@ from tst_sim_tools.plans.bmm import (
     change_energy_stub,
     scan_energy,
 )
-from tst_sim_tools.startup.storage import TiledChoice, data_directory, tiled_choice
+from tst_sim_tools.startup.storage import TiledChoice, data_directory, run_engine_metadata, tiled_choice
 
 # FIXME:
 # RunEngine imports pyepics. Reusing pyepics' CA context makes
 # aioca/ophyd-async signal connections time out against caproto IOCs.
 _ophyd_aioca._use_pyepics_context_if_imported = lambda: None  # noqa: SLF001
 
-RE = RunEngine({})
+RE = RunEngine(run_engine_metadata())
 # Before devices connect, so their ophyd-async log records are captured too.
 # Files go to $BLUESKY_JSON_LOG_DIR (default /var/log/bluesky); nslsii warns and skips them if it is unwritable.
 nslsii.configure_bluesky_json_logging(ipython=get_ipython(), RE=RE)

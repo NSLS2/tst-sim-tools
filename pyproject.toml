@@ -30,7 +30,8 @@ dependencies = [
   "tiled[client]",
   "bluesky-tiled-plugins",
   "ophyd-async[ca, pva, sim]",
-  "nslsii>=0.13.0",
+  "nslsii @ git+https://github.com/thopkins32/nslsii.git@5cec6d9ca7bedbc99774c814fe4541c8e6dd8309",
+  "redis-json-dict>=0.2.2,<0.3",
   # Unreleased main: the evaluation helpers and the reworked Queue Server runner are not on PyPI yet
   "bluesky-adaptive[cpu,ax,queueserver] @ git+https://github.com/bluesky/bluesky-adaptive@main",
   "scipy>=1.14",
