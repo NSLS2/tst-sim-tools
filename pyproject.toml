@@ -40,7 +40,7 @@ dependencies = [
 [project.optional-dependencies]
 # Runtime dependencies of the startup modules in src/tst_sim_tools/startup, interactive and Queue Server
 startup = [
-  "bluesky[zmq]>=1.16.0,<2",
+  "bluesky>=1.16.0,<2",
   # RE Manager's controller-fronted mode and @plan_contract (startup/controller.py), until they are published
   "bluesky-queueserver @ git+https://github.com/thopkins32/bluesky-queueserver.git@e7ff1c825afc632d609b8f6dd9e7965cf4240710",
   "databroker[all]==2.0.0",

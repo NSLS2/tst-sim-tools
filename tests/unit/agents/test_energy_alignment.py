@@ -42,10 +42,18 @@ class FakeField:
 
 
 class FakeRun:
-    def __init__(self, images: np.ndarray, acquisition_order: list[str], *, stopped: bool = True) -> None:
+    def __init__(
+        self,
+        images: np.ndarray,
+        acquisition_order: list[str],
+        *,
+        stopped: bool = True,
+        exit_status: str = "success",
+        reason: str = "",
+    ) -> None:
         self.metadata: dict[str, Any] = {
             "start": {"bluesky-adaptive": {"acquisition_order": acquisition_order}},
-            "stop": {"exit_status": "success"} if stopped else None,
+            "stop": {"exit_status": exit_status, "reason": reason} if stopped else None,
         }
         self.primary = {"screen_image": FakeField(images)}
 
@@ -161,4 +169,13 @@ def test_tiled_energy_scan_images_times_out_without_a_stop_document() -> None:
     fetch = TiledEnergyScanImages(cast(Container, client), "screen_image", 2, timeout=0.0)
 
     with pytest.raises(TimeoutError, match="Run 'run-uid' has no stop document in Tiled after 0 seconds"):
+        fetch("run-uid")
+
+
+def test_tiled_energy_scan_images_rejects_a_run_that_did_not_succeed() -> None:
+    # Every image is present, so only the exit status shows that the run must not be scored
+    run = FakeRun(alignment_images()[:2], ["trial-0"], exit_status="fail", reason="detector timed out")
+    fetch = TiledEnergyScanImages(cast(Container, EventuallyStoppedClient(run)), "screen_image", 2)
+
+    with pytest.raises(RuntimeError, match="Run 'run-uid' ended with status 'fail': detector timed out"):
         fetch("run-uid")
