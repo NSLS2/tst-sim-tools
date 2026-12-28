@@ -41,7 +41,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
       - pypi: ./
       - pypi: git+https://github.com/bluesky/bluesky-adaptive?rev=main#426a4c147d120f05b36a2b77dbdfbf20a94fe5ee
-      - pypi: git+https://github.com/thopkins32/bluesky-queueserver.git?rev=e7ff1c825afc632d609b8f6dd9e7965cf4240710#e7ff1c825afc632d609b8f6dd9e7965cf4240710
+      - pypi: git+https://github.com/thopkins32/bluesky-queueserver.git?rev=0afc3f6fd71bc6207a79cd140ceada2bd60a22a4#0afc3f6fd71bc6207a79cd140ceada2bd60a22a4
       - pypi: https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp313-cp313-manylinux_2_28_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/01/f9/575c8d760eae1fc99651b7cc5efd96ad5379ca4d6b53750b0fb4fe983f34/imagesize-2.0.1-py3-none-any.whl
@@ -390,7 +390,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
       - pypi: ./
       - pypi: git+https://github.com/bluesky/bluesky-adaptive?rev=main#426a4c147d120f05b36a2b77dbdfbf20a94fe5ee
-      - pypi: git+https://github.com/thopkins32/bluesky-queueserver.git?rev=e7ff1c825afc632d609b8f6dd9e7965cf4240710#e7ff1c825afc632d609b8f6dd9e7965cf4240710
+      - pypi: git+https://github.com/thopkins32/bluesky-queueserver.git?rev=0afc3f6fd71bc6207a79cd140ceada2bd60a22a4#0afc3f6fd71bc6207a79cd140ceada2bd60a22a4
       - pypi: https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp313-cp313-manylinux_2_28_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/01/f9/575c8d760eae1fc99651b7cc5efd96ad5379ca4d6b53750b0fb4fe983f34/imagesize-2.0.1-py3-none-any.whl
@@ -949,7 +949,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
       - pypi: ./
       - pypi: git+https://github.com/bluesky/bluesky-adaptive?rev=main#426a4c147d120f05b36a2b77dbdfbf20a94fe5ee
-      - pypi: git+https://github.com/thopkins32/bluesky-queueserver.git?rev=e7ff1c825afc632d609b8f6dd9e7965cf4240710#e7ff1c825afc632d609b8f6dd9e7965cf4240710
+      - pypi: git+https://github.com/thopkins32/bluesky-queueserver.git?rev=0afc3f6fd71bc6207a79cd140ceada2bd60a22a4#0afc3f6fd71bc6207a79cd140ceada2bd60a22a4
       - pypi: https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp311-cp311-manylinux_2_28_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/00/01/e0f5b3d648ddd2eae35c4bcddcc2cffc059279e9d2cdb325bed10458f606/fonttools-4.68.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl
@@ -1436,7 +1436,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
       - pypi: ./
       - pypi: git+https://github.com/bluesky/bluesky-adaptive?rev=main#426a4c147d120f05b36a2b77dbdfbf20a94fe5ee
-      - pypi: git+https://github.com/thopkins32/bluesky-queueserver.git?rev=e7ff1c825afc632d609b8f6dd9e7965cf4240710#e7ff1c825afc632d609b8f6dd9e7965cf4240710
+      - pypi: git+https://github.com/thopkins32/bluesky-queueserver.git?rev=0afc3f6fd71bc6207a79cd140ceada2bd60a22a4#0afc3f6fd71bc6207a79cd140ceada2bd60a22a4
       - pypi: https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/00/f7/56cce53254dccb13fc15f3ba3f5f122165e7fd8238153c9d2a676c83f516/fabio-2026.6.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
@@ -1920,7 +1920,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
       - pypi: ./
       - pypi: git+https://github.com/bluesky/bluesky-adaptive?rev=main#426a4c147d120f05b36a2b77dbdfbf20a94fe5ee
-      - pypi: git+https://github.com/thopkins32/bluesky-queueserver.git?rev=e7ff1c825afc632d609b8f6dd9e7965cf4240710#e7ff1c825afc632d609b8f6dd9e7965cf4240710
+      - pypi: git+https://github.com/thopkins32/bluesky-queueserver.git?rev=0afc3f6fd71bc6207a79cd140ceada2bd60a22a4#0afc3f6fd71bc6207a79cd140ceada2bd60a22a4
       - pypi: https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp313-cp313-manylinux_2_28_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/01/f9/575c8d760eae1fc99651b7cc5efd96ad5379ca4d6b53750b0fb4fe983f34/imagesize-2.0.1-py3-none-any.whl
@@ -2404,7 +2404,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
       - pypi: ./
       - pypi: git+https://github.com/bluesky/bluesky-adaptive?rev=main#426a4c147d120f05b36a2b77dbdfbf20a94fe5ee
-      - pypi: git+https://github.com/thopkins32/bluesky-queueserver.git?rev=e7ff1c825afc632d609b8f6dd9e7965cf4240710#e7ff1c825afc632d609b8f6dd9e7965cf4240710
+      - pypi: git+https://github.com/thopkins32/bluesky-queueserver.git?rev=0afc3f6fd71bc6207a79cd140ceada2bd60a22a4#0afc3f6fd71bc6207a79cd140ceada2bd60a22a4
       - pypi: https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/00/57/1e3d1c73662fb67ac50c02aa42d27600ce9adcd13a036e4283a705db8f6d/pyqt5_sip-12.20.1-cp312-cp312-manylinux_2_5_x86_64.manylinux1_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl
@@ -2818,7 +2818,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
       - pypi: ./
       - pypi: git+https://github.com/bluesky/bluesky-adaptive?rev=main#426a4c147d120f05b36a2b77dbdfbf20a94fe5ee
-      - pypi: git+https://github.com/thopkins32/bluesky-queueserver.git?rev=e7ff1c825afc632d609b8f6dd9e7965cf4240710#e7ff1c825afc632d609b8f6dd9e7965cf4240710
+      - pypi: git+https://github.com/thopkins32/bluesky-queueserver.git?rev=0afc3f6fd71bc6207a79cd140ceada2bd60a22a4#0afc3f6fd71bc6207a79cd140ceada2bd60a22a4
       - pypi: https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/00/f7/56cce53254dccb13fc15f3ba3f5f122165e7fd8238153c9d2a676c83f516/fabio-2026.6.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
@@ -5043,7 +5043,7 @@ packages:
   - scipy>=1.14
   - tiled[client]
   - xrt==2.0.0b1
-  - bluesky-queueserver @ git+https://github.com/thopkins32/bluesky-queueserver.git@e7ff1c825afc632d609b8f6dd9e7965cf4240710 ; extra == 'startup'
+  - bluesky-queueserver @ git+https://github.com/thopkins32/bluesky-queueserver.git@0afc3f6fd71bc6207a79cd140ceada2bd60a22a4 ; extra == 'startup'
   - bluesky>=1.16.0,<2 ; extra == 'startup'
   - databroker[all]==2.0.0 ; extra == 'startup'
   - epicscorelibs>=7.0.7.99.1.1,<8 ; extra == 'startup'
@@ -5104,9 +5104,9 @@ packages:
   - bluesky-tiled-plugins ; extra == 'tiled'
   - xopt>3.0.0 ; extra == 'xopt'
   requires_python: '>=3.11'
-- pypi: git+https://github.com/thopkins32/bluesky-queueserver.git?rev=e7ff1c825afc632d609b8f6dd9e7965cf4240710#e7ff1c825afc632d609b8f6dd9e7965cf4240710
+- pypi: git+https://github.com/thopkins32/bluesky-queueserver.git?rev=0afc3f6fd71bc6207a79cd140ceada2bd60a22a4#0afc3f6fd71bc6207a79cd140ceada2bd60a22a4
   name: bluesky-queueserver
-  version: 0.1.dev2179+ge7ff1c825
+  version: 0.1.dev2180+g0afc3f6fd
   requires_dist:
   - aiosqlite>=0.20
   - bluesky>=1.7.0

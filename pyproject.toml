@@ -42,7 +42,7 @@ dependencies = [
 startup = [
   "bluesky>=1.16.0,<2",
   # RE Manager's controller-fronted mode and @plan_contract (startup/controller.py), until they are published
-  "bluesky-queueserver @ git+https://github.com/thopkins32/bluesky-queueserver.git@e7ff1c825afc632d609b8f6dd9e7965cf4240710",
+  "bluesky-queueserver @ git+https://github.com/thopkins32/bluesky-queueserver.git@0afc3f6fd71bc6207a79cd140ceada2bd60a22a4",
   "databroker[all]==2.0.0",
   "epicscorelibs>=7.0.7.99.1.1,<8",
   "hdf5plugin",
