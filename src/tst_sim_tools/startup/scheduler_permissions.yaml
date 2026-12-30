@@ -1,0 +1,8 @@
+# The scheduler submits native plans as primary. Plain strings are exact namespace names.
+user_groups:
+  root:
+    allowed_plans: [null]
+    allowed_devices: [null]
+  primary:
+    allowed_plans: [tst_count, bmm_change_energy, bmm_scan_energy]
+    allowed_devices: [diag1, diag2, nano_bpm, xas_det, xrd_det, si111, si311]

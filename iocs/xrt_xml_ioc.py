@@ -1300,11 +1300,11 @@ class XrtXmlIOC:
 def main() -> None:
     """Parse IOC options and run the caproto server."""
     parser, split_args = template_arg_parser(
-        default_prefix="xrt:",
+        default_prefix="XF:31ID1-XRT{BMM:01}",
         desc=__doc__,
         supported_async_libs=["asyncio"],
     )
-    parser.add_argument("--xml", required=True, help="Path to the XRT XML beamline")
+    parser.add_argument("--xml", default=str(Path(__file__).with_name("bmm.xml")), help="Path to the XRT XML beamline")
     parser.add_argument(
         "--image-max-length",
         type=int,
