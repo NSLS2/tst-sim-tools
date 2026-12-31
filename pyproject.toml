@@ -37,12 +37,15 @@ dependencies = [
   "xrt==2.0.0b1",
 ]
 
+[project.scripts]
+tst-sim-ioc = "tst_sim_tools.xrt_xml_ioc:main"
+
 [project.optional-dependencies]
+ioc = ["caproto", "h5py", "numpy"]
 # Runtime dependencies of the startup modules in src/tst_sim_tools/startup, interactive and Queue Server
 startup = [
   "bluesky>=1.16.0,<2",
-  # RE Manager's controller-fronted mode and @plan_contract (startup/controller.py), until they are published
-  "bluesky-queueserver @ git+https://github.com/thopkins32/bluesky-queueserver.git@e7ff1c825afc632d609b8f6dd9e7965cf4240710",
+  "bluesky-queueserver==0.0.27",
   "databroker[all]==2.0.0",
   "epicscorelibs>=7.0.7.99.1.1,<8",
   "hdf5plugin",
@@ -112,6 +115,10 @@ version-file = "src/tst_sim_tools/_version.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tst_sim_tools"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"iocs/xrt_xml_ioc.py" = "tst_sim_tools/xrt_xml_ioc.py"
+"iocs/bmm.xml" = "tst_sim_tools/bmm.xml"
 
 [tool.pyright]
 typeCheckingMode = "standard"
@@ -195,7 +202,7 @@ known-first-party = ["tst_sim_tools"]
 # Startup modules build the interactive and Queue Server namespaces
 "src/tst_sim_tools/startup/collection.py" = ["F401", "F403", "E402"]
 "src/tst_sim_tools/startup/devices.py" = ["F401"]
-"src/tst_sim_tools/startup/controller.py" = ["F403"]
+"src/tst_sim_tools/startup/scheduler.py" = ["F401"]
 
 [tool.ruff.lint.flake8-import-conventions.extend-aliases]
 # We often shorten "Annotated" to "A" for brevity
